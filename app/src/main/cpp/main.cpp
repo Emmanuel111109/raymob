@@ -279,6 +279,8 @@ int main() {
     machete.color = LIGHTGRAY;
     machete.rango = 30.0f;
     machete.activo = true;
+    
+    bool juegoIniciado = false;
 
     while (!WindowShouldClose()) {
         float deltaTime = GetFrameTime();
@@ -391,439 +393,459 @@ int main() {
 
         bool viendoJugador = player.vivo && !player.escondido && !player.subiendo && !nahual.subiendo && pisoActual == pisoActualN && distNahual <= nahual.vision;
 
-        if (tempoMov >= tiempoCambio) {
-            tempoMov = 0.0f;
-            numRandom = GetRandomValue(0, 2);
-        }
-
-        if (nahual.subiendo) {
-            nahual.enElSuelo = false;
-
-            if (subeHaciaArribaN) {
-                nahual.rect.y -= nahual.velocidad * deltaTime;
-                if (nahual.rect.y <= sueloN2) {
-                    nahual.rect.y = sueloN2;
-                    nahual.subiendo = false;
-                    pisoActualN = 2;
-                    nahual.enElSuelo = true;
-                    numRandom = GetRandomValue(0, 1);
-                    tempoMov = 0.0f;
-                }
-            } else {
-                nahual.rect.y += nahual.velocidad * deltaTime;
-                if (nahual.rect.y >= sueloN1) {
-                    nahual.rect.y = sueloN1;
-                    nahual.subiendo = false;
-                    pisoActualN = 1;
-                    nahual.enElSuelo = true;
-                    numRandom = GetRandomValue(0, 1);
-                    tempoMov = 0.0f;
-                }
-            }
-        } else if (viendoJugador) {
-            float dx = player.centroX - nahual.centroX;
-            if (fabsf(dx) > 5.0f) {
-                if (dx > 0) nahual.rect.x += nahual.velocidad_persigue * deltaTime;
-                else        nahual.rect.x -= nahual.velocidad_persigue * deltaTime;
-            }
-            nahual.rect.x = Clamp(nahual.rect.x, 0.0f, anchoMapa - nahual.rect.width);
-        } else {
-            if (numRandom == 0) {
-                nahual.rect.x += velocidadActualN * deltaTime;
-                if (nahual.rect.x >= anchoMapa - nahual.rect.width) numRandom = 1;
-            } else if (numRandom == 1) {
-                nahual.rect.x -= velocidadActualN * deltaTime;
-                if (nahual.rect.x <= 0.0f) numRandom = 0;
-            } else if (numRandom == 2 && cercaEscaleraN) {
-                nahual.subiendo = true;
-                subeHaciaArribaN = (pisoActualN == 1);
-                nahual.rect.x = escalera.centroX - (nahual.rect.width / 2.0f);
-            } else if (numRandom == 2) {
-                if (nahual.centroX < escalera.centroX) nahual.rect.x += velocidadActualN * deltaTime;
-                else nahual.rect.x -= velocidadActualN * deltaTime;
-            }
-        }
-
-        nahual.centroX = nahual.rect.x + (nahual.rect.width / 2.0f);
-        nahual.centroY = nahual.rect.y + (nahual.rect.height / 2.0f);
-        centroNahual = (Vector2){ nahual.centroX, nahual.centroY };
-        distNahual = Vector2Distance(centroJugador, centroNahual);
-
-        tempoMov += deltaTime;
-
-        if (player.vivo && nahual.vivo) {
-
-            bool cercaEscondite = (indiceEscondite != -1);
-            bool cercaEscalera = distEscaleraX <= escalera.rango;
-            bool cercaMachete = distMacheteX <= machete.rango;
-
-            if (inMachete && cercaMachete && pisoActual == 2 && !player.agarrarMachete) {
-                player.agarrarMachete = true;
-            }
-
-            if (player.agarrarMachete) {
-                if (player.mirandoDerecha) {
-                    machete.rect.x = player.centroX + machete.rect.width - 12.0f;
-                } else {
-                    machete.rect.x = player.centroX - machete.rect.width - 4.0f;
-                }
-                machete.rect.y = player.centroY + 18.0f;
-            }
-
-            if (inEsconder && !player.subiendo) {
-                if (!player.escondido && player.enElSuelo && cercaEscondite) {
-                    player.escondido = true;
-                    tiempoDash = 0.0f;
-                    player.inmortal = false;
-                } else if (player.escondido) {
-                    player.escondido = false;
-                }
-            }
-
-            if (!player.escondido) {
-                velocidadActual = cansado ? player.velocidad_lenta : player.velocidad;
-
-                if (inEscalera && !player.subiendo && player.enElSuelo && cercaEscalera && escalera.activo) {
-                    player.subiendo = true;
-                    subeHaciaArriba = (pisoActual == 1);
-                    tiempoDash = 0.0f;
-                    player.inmortal = false;
-                    player.velocidadY = 0.0f;
-                    player.enElSuelo = false;
-                    player.posicion.x = escalera.centroX - (anchoJugador / 2.0f);
-                }
-
-                if (player.subiendo) {
-                    if (subeHaciaArriba) {
-                        player.posicion.y -= player.velocidad * deltaTime;
-                        if (player.posicion.y <= sueloPiso2) {
-                            player.posicion.y = sueloPiso2;
-                            player.subiendo = false;
-                            pisoActual = 2;
-                            sueloActual = sueloPiso2;
-                            player.enElSuelo = true;
-                            player.velocidadY = 0.0f;
-                        }
-                    } else {
-                        player.posicion.y += player.velocidad * deltaTime;
-                        if (player.posicion.y >= sueloPiso1) {
-                            player.posicion.y = sueloPiso1;
-                            player.subiendo = false;
-                            pisoActual = 1;
-                            sueloActual = sueloPiso1;
-                            player.enElSuelo = true;
-                            player.velocidadY = 0.0f;
-                        }
-                    }
-                } else {
-                    if (inCorrer && stamina > 0.0f && !cansado && tiempoDash <= 0.0f) {
-                        velocidadActual = player.velocidad_correr;
-                        stamina -= deltaTime;
-                        if (stamina <= 0.0f) {
-                            stamina = 0.0f;
-                            cansado = true;
-                        }
-                    } else if (tiempoDash <= 0.0f) {
-                        if (stamina < staminamax) {
-                            stamina += deltaTime;
-                            if (stamina > staminamax) stamina = staminamax;
-                        }
-                        if (stamina >= 3.0f) {
-                            cansado = false;
-                        }
-                    }
-
-                    if (inDash && stamina >= 4.0f && tiempoDash <= 0.0f && tiempoCoolDash >= cooldownDash) {
-                        tiempoDash = duracionDash;
-                        tiempoCoolDash = 0.0f;
-                        stamina -= 4.0f;
-                    }
-
-                    if (tiempoDash > 0.0f) {
-                        player.inmortal = true;
-                        tiempoDash -= deltaTime;
-                        seMueve = true;
-                        if (player.mirandoDerecha) {
-                            player.posicion.x += player.velocidad_dash * deltaTime;
-                        } else {
-                            player.posicion.x -= player.velocidad_dash * deltaTime;
-                        }
-                    } else {
-                        player.inmortal = false;
-                        if (inDer) {
-                            player.posicion.x += velocidadActual * deltaTime;
-                            player.mirandoDerecha = true;
-                            seMueve = true;
-                        }
-                        if (inIzq) {
-                            player.posicion.x -= velocidadActual * deltaTime;
-                            player.mirandoDerecha = false;
-                            seMueve = true;
-                        }
-                    }
-
-                    player.posicion.x = Clamp(player.posicion.x, 0.0f, anchoMapa - anchoJugador);
-
-                    if (tiempoCoolDash < cooldownDash) {
-                        tiempoCoolDash += deltaTime;
-                        if (tiempoCoolDash > cooldownDash) tiempoCoolDash = cooldownDash;
-                    }
-
-                    if (inSalto && player.enElSuelo) {
-                        player.velocidadY = fuerzaSalto;
-                        player.enElSuelo = false;
-                    }
-
-                    player.velocidadY += gravedad * deltaTime;
-                    player.posicion.y += player.velocidadY * deltaTime;
-
-                    if (player.posicion.y >= sueloActual) {
-                        player.posicion.y = sueloActual;
-                        player.velocidadY = 0.0f;
-                        player.enElSuelo = true;
-                    }
-                }
-
-                player.centroX = player.posicion.x + (anchoJugador / 2.0f);
-                player.centroY = player.posicion.y + ((player.texturaQuieto.height * player.escala) / 2.0f);
-                centroJugador = (Vector2){ player.centroX, player.centroY };
-                distNahual = Vector2Distance(centroJugador, centroNahual);
-
-                if (seMueve && player.enElSuelo && player.totalFrames > 1) {
-                    player.temporizador += deltaTime;
-                    if (player.temporizador >= player.velocidadAnim) {
-                        player.temporizador = 0.0f;
-                        player.frameActual++;
-                        if (player.frameActual >= player.totalFrames) {
-                            player.frameActual = 0;
-                        }
-                        unsigned int offsetBytes = player.imagenGif.width * player.imagenGif.height * 4 * player.frameActual;
-                        UpdateTexture(player.texturaGif, ((unsigned char*)player.imagenGif.data) + offsetBytes);
-                    }
-                } else {
-                    if (player.frameActual != 0) {
-                        player.frameActual = 0;
-                        UpdateTexture(player.texturaGif, player.imagenGif.data);
-                    }
-                    player.temporizador = 0.0f;
-                }
-            }
-
-            if (tiempoEspera < tiempoAtaque) {
-                tiempoEspera += deltaTime;
-            }
-
-            if (inAtacar && !player.escondido && pisoActual == pisoActualN && distNahual <= player.ataque && tiempoEspera >= tiempoAtaque && player.agarrarMachete) {
-                nahual.vida -= player.dano;
-                tiempoEsperaN = 0.0f;
-                tiempoEspera = 0.0f;
-            }
-
-            if (nahual.vida <= 0.0f) {
-                nahual.vivo = false;
-            }
-
-            if (tiempoEsperaN < tiempoAtaqueN) {
-                tiempoEsperaN += deltaTime;
-            }
-
-            if (!player.escondido && !player.inmortal && pisoActual == pisoActualN && distNahual <= nahual.ataque && tiempoEsperaN >= tiempoAtaqueN) {
-                player.vida -= nahual.dano;
-                tiempoEsperaN = 0.0f;
-            }
-
-            if (player.vida <= 0.0f) {
-                player.vivo = false;
-            }
-
-            Texture2D texturaActual = (seMueve && player.enElSuelo) ? player.texturaGif : player.texturaQuieto;
-            float anchoTex = (float)texturaActual.width;
-            float altoTex = (float)texturaActual.height;
-
-            Rectangle sourceRec = {
-                0.0f,
-                0.0f,
-                player.mirandoDerecha ? anchoTex : -anchoTex,
-                altoTex
-            };
-
-            Rectangle destRec = {
-                (float)((int)(player.posicion.x + 0.5f)),
-                (float)((int)(player.posicion.y + 0.5f)),
-                anchoTex * player.escala,
-                altoTex * player.escala
-            };
-
-            camera.offset = (Vector2){ anchoPantalla / 2.0f, altoPantalla / 2.0f };
-            camera.target.x = player.posicion.x + (destRec.width / 2.0f);
-            camera.target.y = player.posicion.y + (destRec.height / 2.0f);
-
-            float mitadPantallaX = (anchoPantalla / 2.0f) / camera.zoom;
-            float mitadPantallaY = (altoPantalla / 2.0f) / camera.zoom;
-
-            float maxCamX = (anchoMapa > anchoPantalla) ? (anchoMapa - mitadPantallaX) : mitadPantallaX;
-            float minCamY = mapaArriba + mitadPantallaY;
-            float maxCamY = altoMapa - mitadPantallaY;
-            if (minCamY > maxCamY) minCamY = maxCamY;
-
-            camera.target.x = Clamp(camera.target.x, mitadPantallaX, maxCamX);
-            camera.target.y = Clamp(camera.target.y, minCamY, maxCamY);
-
-            BeginDrawing();
-                ClearBackground(RAYWHITE);
-
-                BeginMode2D(camera);
-                    DrawLine(0, (int)pisoRealY, (int)anchoMapa, (int)pisoRealY, LIGHTGRAY);
-                    DrawRectangle(0, (int)piso2RealY, (int)anchoMapa, 20, DARKGRAY);
-
-                    if (escalera.activo) {
-                        DrawRectangleRec(escalera.rect, escalera.color);
-                        for (float yy = escalera.rect.y + 20.0f; yy < escalera.rect.y + escalera.rect.height; yy += 30.0f) {
-                            DrawLine((int)escalera.rect.x, (int)yy, (int)(escalera.rect.x + escalera.rect.width), (int)yy, DARKGRAY);
-                        }
-                        if (cercaEscalera && !player.subiendo && player.enElSuelo) {
-                            DrawText(modoTactil ? "ESCALERA" : "Q", (int)escalera.centroX - (modoTactil ? 50 : 8), (int)((pisoActual == 1 ? pisoRealY : piso2RealY) - 160), 30, RED);
-                        }
-                    }
-
-                    if (nahual.activo) {
-                        DrawRectangleRec(nahual.rect, nahual.color);
-
-                        DrawRectangle((int)nahual.centroX - 40, (int)nahual.centroY - 70, 80, 16, LIGHTGRAY);
-                        DrawRectangle((int)nahual.centroX - 40, (int)nahual.centroY - 70, (int)(80 * (nahual.vida / nahual.vidaTotal)), 16, RED);
-                        DrawRectangleLines((int)nahual.centroX - 40, (int)nahual.centroY - 70, 80, 16, DARKGRAY);
-
-                        DrawCircleLines((int)nahual.centroX, (int)nahual.centroY, nahual.vision, Fade(RED, 0.4f));
-                        DrawCircleLines((int)nahual.centroX, (int)nahual.centroY, nahual.ataque, Fade(RED, 0.4f));
-
-                        if (viendoJugador) {
-                            DrawText("!", (int)nahual.centroX - 5, (int)nahual.rect.y - 35, 30, RED);
-                        }
-                    }
-
-                    for (int i = 0; i < NUM_ESCONDITES; i++) {
-                        if (!escondites[i].activo) continue;
-
-                        DrawRectangleRec(escondites[i].rect, escondites[i].color);
-
-                        DrawCircleLines((int)escondites[i].centroX, (int)escondites[i].centroY, escondites[i].rango, Fade(RED, 0.4f));
-
-                        if (i == indiceEscondite) {
-                            DrawText(modoTactil ? "ESCONDER" : "S", (int)escondites[i].centroX - (modoTactil ? 50 : 5), (int)escondites[i].rect.y - 35, 30, RED);
-                        }
-                    }
-
-                    if (!player.escondido) {
-                        DrawTexturePro(texturaActual, sourceRec, destRec, (Vector2){0, 0}, 0.0f, WHITE);
-                    }
-
-                    if (machete.activo && !(player.agarrarMachete && player.escondido)) {
-                        DrawRectangleRec(machete.rect, machete.color);
-
-                        if (cercaMachete && pisoActual == 2 && !player.agarrarMachete) {
-                            DrawText(modoTactil ? "MACHETE" : "E", (int)machete.centroX - (modoTactil ? 40 : 5), (int)machete.rect.y - 35, 30, RED);
-                        }
-                    }
-                EndMode2D();
-
-                if (!modoTactil) {
-                    DrawText("A/D o Flechas: Mover | Shift: Correr | R: Dash | W/Arriba: Saltar | S/Abajo: Esconderse | Q: Escalera | E: Machete | ESC: Cerrar", 15, 15, 20, DARKGRAY);
-                }
-
-                DrawRectangle(15, 45, 250, 20, LIGHTGRAY);
-                DrawRectangle(15, 45, (int)(250 * (stamina / staminamax)), 20, cansado ? RED : GREEN);
-                DrawRectangleLines(15, 45, 250, 20, DARKGRAY);
-
-                DrawRectangle(15, 75, 250, 20, LIGHTGRAY);
-                DrawRectangle(15, 75, (int)(250 * (tiempoCoolDash / cooldownDash)), 20, (tiempoCoolDash >= cooldownDash) ? BLUE : SKYBLUE);
-                DrawRectangleLines(15, 75, 250, 20, DARKGRAY);
-
-                DrawRectangle(15, 105, 250, 20, LIGHTGRAY);
-                DrawRectangle(15, 105, (int)(250 * (player.vida / player.vidaTotal)), 20, RED);
-                DrawRectangleLines(15, 105, 250, 20, DARKGRAY);
-
-                if (modoTactil) {
-                    for (int b = 0; b < NUM_BOTONES; b++) {
-                        Color relleno = botones[b].abajo ? Fade(BLACK, 0.65f) : Fade(DARKGRAY, 0.40f);
-                        DrawRectangleRounded(botones[b].rect, 0.3f, 8, relleno);
-                        DrawRectangleRoundedLines(botones[b].rect, 0.3f, 8, Fade(BLACK, 0.7f));
-
-                        int tam = (int)(u * 0.30f);
-                        if (tam < 10) tam = 10;
-                        while (tam > 10 && MeasureText(botones[b].texto, tam) > (int)(u * 0.9f)) tam--;
-
-                        int anchoT = MeasureText(botones[b].texto, tam);
-                        DrawText(botones[b].texto,
-                                 (int)(botones[b].rect.x + (u - anchoT) / 2.0f),
-                                 (int)(botones[b].rect.y + (u - tam) / 2.0f),
-                                 tam, WHITE);
-                    }
-                }
-
-            EndDrawing();
-        } else if (nahual.vivo) {
-            nahual.rect = (Rectangle){ 2000.0f, sueloN1, 100.0f, 100.0f };
-            nahual.subiendo = false;
-            nahual.enElSuelo = true;
-            pisoActualN = 1;
-            numRandom = 0;
-            tempoMov = 0.0f;
-
-            player.agarrarMachete = false;
-            machete.rect.x = 2500.0f;
-            machete.rect.y = piso2RealY - 20.0f;
-
-            player.vida = player.vidaTotal;
-
+                if (!juegoIniciado) {
             if (IsKeyPressed(KEY_R) || (modoTactil && toqueNuevo)) {
-                player.vivo = true;
-                player.escondido = false;
-                player.inmortal = false;
-                player.subiendo = false;
-
-                pisoActual = 1;
-                sueloActual = sueloPiso1;
-
-                player.posicion.x = 50.0f;
-                player.posicion.y = sueloPiso1;
-                player.velocidadY = 0.0f;
-                player.enElSuelo = true;
-                stamina = staminamax;
-                cansado = false;
-                tiempoDash = 0.0f;
-                tiempoCoolDash = cooldownDash;
+                juegoIniciado = true;
             }
 
             BeginDrawing();
                 ClearBackground(WHITE);
 
-                const char* textoMuerte = "Moriste";
+                const char* textoTitulo = "NAHUAL";
                 int tamanoTexto = 50;
-                int anchoTexto = MeasureText(textoMuerte, tamanoTexto);
+                int anchoTexto = MeasureText(textoTitulo, tamanoTexto);
 
-                DrawText(textoMuerte, (anchoPantalla - anchoTexto) / 2, (altoPantalla - tamanoTexto) / 2, tamanoTexto, RED);
+                DrawText(textoTitulo, (anchoPantalla - anchoTexto) / 2, (altoPantalla - tamanoTexto) / 2, tamanoTexto, BLACK);
 
-                const char* textoReinicio = modoTactil ? "Toca la pantalla para reintentar" : "Presiona R para reintentar";
-                int anchoReinicio = MeasureText(textoReinicio, 20);
-                DrawText(textoReinicio, (anchoPantalla - anchoReinicio) / 2, (altoPantalla / 2) + 40, 20, RED);
+                const char* textoInicio = modoTactil ? "Toca la pantalla para comenzar" : "Presiona R para comenzar";
+                int anchoInicio = MeasureText(textoInicio, 20);
+                DrawText(textoInicio, (anchoPantalla - anchoInicio) / 2, (altoPantalla / 2) + 40, 20, BLACK);
             EndDrawing();
         } else {
-            BeginDrawing();
-                ClearBackground(WHITE);
-
-                const char* textoGanaste = "Ganaste";
-                int tamanoTextoG = 50;
-                int anchoTextoG = MeasureText(textoGanaste, tamanoTextoG);
-
-                DrawText(textoGanaste, (anchoPantalla - anchoTextoG) / 2, (altoPantalla - tamanoTextoG) / 2, tamanoTextoG, GREEN);
-
-                if (!modoTactil) {
-                    const char* textoCerrar = "Presiona Esc para cerrar";
-                    int anchoCerrar = MeasureText(textoCerrar, 20);
-                    DrawText(textoCerrar, (anchoPantalla - anchoCerrar) / 2, (altoPantalla / 2) + 40, 20, GREEN);
-                }
-            EndDrawing();
-        }
+			if (tempoMov >= tiempoCambio) {
+	            tempoMov = 0.0f;
+	            numRandom = GetRandomValue(0, 2);
+	        }
+	
+	        if (nahual.subiendo) {
+	            nahual.enElSuelo = false;
+	
+	            if (subeHaciaArribaN) {
+	                nahual.rect.y -= nahual.velocidad * deltaTime;
+	                if (nahual.rect.y <= sueloN2) {
+	                    nahual.rect.y = sueloN2;
+	                    nahual.subiendo = false;
+	                    pisoActualN = 2;
+	                    nahual.enElSuelo = true;
+	                    numRandom = GetRandomValue(0, 1);
+	                    tempoMov = 0.0f;
+	                }
+	            } else {
+	                nahual.rect.y += nahual.velocidad * deltaTime;
+	                if (nahual.rect.y >= sueloN1) {
+	                    nahual.rect.y = sueloN1;
+	                    nahual.subiendo = false;
+	                    pisoActualN = 1;
+	                    nahual.enElSuelo = true;
+	                    numRandom = GetRandomValue(0, 1);
+	                    tempoMov = 0.0f;
+	                }
+	            }
+	        } else if (viendoJugador) {
+	            float dx = player.centroX - nahual.centroX;
+	            if (fabsf(dx) > 5.0f) {
+	                if (dx > 0) nahual.rect.x += nahual.velocidad_persigue * deltaTime;
+	                else        nahual.rect.x -= nahual.velocidad_persigue * deltaTime;
+	            }
+	            nahual.rect.x = Clamp(nahual.rect.x, 0.0f, anchoMapa - nahual.rect.width);
+	        } else {
+	            if (numRandom == 0) {
+	                nahual.rect.x += velocidadActualN * deltaTime;
+	                if (nahual.rect.x >= anchoMapa - nahual.rect.width) numRandom = 1;
+	            } else if (numRandom == 1) {
+	                nahual.rect.x -= velocidadActualN * deltaTime;
+	                if (nahual.rect.x <= 0.0f) numRandom = 0;
+	            } else if (numRandom == 2 && cercaEscaleraN) {
+	                nahual.subiendo = true;
+	                subeHaciaArribaN = (pisoActualN == 1);
+	                nahual.rect.x = escalera.centroX - (nahual.rect.width / 2.0f);
+	            } else if (numRandom == 2) {
+	                if (nahual.centroX < escalera.centroX) nahual.rect.x += velocidadActualN * deltaTime;
+	                else nahual.rect.x -= velocidadActualN * deltaTime;
+	            }
+	        }
+	
+	        nahual.centroX = nahual.rect.x + (nahual.rect.width / 2.0f);
+	        nahual.centroY = nahual.rect.y + (nahual.rect.height / 2.0f);
+	        centroNahual = (Vector2){ nahual.centroX, nahual.centroY };
+	        distNahual = Vector2Distance(centroJugador, centroNahual);
+	
+	        tempoMov += deltaTime;
+	
+	        if (player.vivo && nahual.vivo) {
+	
+	            bool cercaEscondite = (indiceEscondite != -1);
+	            bool cercaEscalera = distEscaleraX <= escalera.rango;
+	            bool cercaMachete = distMacheteX <= machete.rango;
+	
+	            if (inMachete && cercaMachete && pisoActual == 2 && !player.agarrarMachete) {
+	                player.agarrarMachete = true;
+	            }
+	
+	            if (player.agarrarMachete) {
+	                if (player.mirandoDerecha) {
+	                    machete.rect.x = player.centroX + machete.rect.width - 12.0f;
+	                } else {
+	                    machete.rect.x = player.centroX - machete.rect.width - 4.0f;
+	                }
+	                machete.rect.y = player.centroY + 18.0f;
+	            }
+	
+	            if (inEsconder && !player.subiendo) {
+	                if (!player.escondido && player.enElSuelo && cercaEscondite) {
+	                    player.escondido = true;
+	                    tiempoDash = 0.0f;
+	                    player.inmortal = false;
+	                } else if (player.escondido) {
+	                    player.escondido = false;
+	                }
+	            }
+	
+	            if (!player.escondido) {
+	                velocidadActual = cansado ? player.velocidad_lenta : player.velocidad;
+	
+	                if (inEscalera && !player.subiendo && player.enElSuelo && cercaEscalera && escalera.activo) {
+	                    player.subiendo = true;
+	                    subeHaciaArriba = (pisoActual == 1);
+	                    tiempoDash = 0.0f;
+	                    player.inmortal = false;
+	                    player.velocidadY = 0.0f;
+	                    player.enElSuelo = false;
+	                    player.posicion.x = escalera.centroX - (anchoJugador / 2.0f);
+	                }
+	
+	                if (player.subiendo) {
+	                    if (subeHaciaArriba) {
+	                        player.posicion.y -= player.velocidad * deltaTime;
+	                        if (player.posicion.y <= sueloPiso2) {
+	                            player.posicion.y = sueloPiso2;
+	                            player.subiendo = false;
+	                            pisoActual = 2;
+	                            sueloActual = sueloPiso2;
+	                            player.enElSuelo = true;
+	                            player.velocidadY = 0.0f;
+	                        }
+	                    } else {
+	                        player.posicion.y += player.velocidad * deltaTime;
+	                        if (player.posicion.y >= sueloPiso1) {
+	                            player.posicion.y = sueloPiso1;
+	                            player.subiendo = false;
+	                            pisoActual = 1;
+	                            sueloActual = sueloPiso1;
+	                            player.enElSuelo = true;
+	                            player.velocidadY = 0.0f;
+	                        }
+	                    }
+	                } else {
+	                    if (inCorrer && stamina > 0.0f && !cansado && tiempoDash <= 0.0f) {
+	                        velocidadActual = player.velocidad_correr;
+	                        stamina -= deltaTime;
+	                        if (stamina <= 0.0f) {
+	                            stamina = 0.0f;
+	                            cansado = true;
+	                        }
+	                    } else if (tiempoDash <= 0.0f) {
+	                        if (stamina < staminamax) {
+	                            stamina += deltaTime;
+	                            if (stamina > staminamax) stamina = staminamax;
+	                        }
+	                        if (stamina >= 3.0f) {
+	                            cansado = false;
+	                        }
+	                    }
+	
+	                    if (inDash && stamina >= 4.0f && tiempoDash <= 0.0f && tiempoCoolDash >= cooldownDash) {
+	                        tiempoDash = duracionDash;
+	                        tiempoCoolDash = 0.0f;
+	                        stamina -= 4.0f;
+	                    }
+	
+	                    if (tiempoDash > 0.0f) {
+	                        player.inmortal = true;
+	                        tiempoDash -= deltaTime;
+	                        seMueve = true;
+	                        if (player.mirandoDerecha) {
+	                            player.posicion.x += player.velocidad_dash * deltaTime;
+	                        } else {
+	                            player.posicion.x -= player.velocidad_dash * deltaTime;
+	                        }
+	                    } else {
+	                        player.inmortal = false;
+	                        if (inDer) {
+	                            player.posicion.x += velocidadActual * deltaTime;
+	                            player.mirandoDerecha = true;
+	                            seMueve = true;
+	                        }
+	                        if (inIzq) {
+	                            player.posicion.x -= velocidadActual * deltaTime;
+	                            player.mirandoDerecha = false;
+	                            seMueve = true;
+	                        }
+	                    }
+	
+	                    player.posicion.x = Clamp(player.posicion.x, 0.0f, anchoMapa - anchoJugador);
+	
+	                    if (tiempoCoolDash < cooldownDash) {
+	                        tiempoCoolDash += deltaTime;
+	                        if (tiempoCoolDash > cooldownDash) tiempoCoolDash = cooldownDash;
+	                    }
+	
+	                    if (inSalto && player.enElSuelo) {
+	                        player.velocidadY = fuerzaSalto;
+	                        player.enElSuelo = false;
+	                    }
+	
+	                    player.velocidadY += gravedad * deltaTime;
+	                    player.posicion.y += player.velocidadY * deltaTime;
+	
+	                    if (player.posicion.y >= sueloActual) {
+	                        player.posicion.y = sueloActual;
+	                        player.velocidadY = 0.0f;
+	                        player.enElSuelo = true;
+	                    }
+	                }
+	
+	                player.centroX = player.posicion.x + (anchoJugador / 2.0f);
+	                player.centroY = player.posicion.y + ((player.texturaQuieto.height * player.escala) / 2.0f);
+	                centroJugador = (Vector2){ player.centroX, player.centroY };
+	                distNahual = Vector2Distance(centroJugador, centroNahual);
+	
+	                if (seMueve && player.enElSuelo && player.totalFrames > 1) {
+	                    player.temporizador += deltaTime;
+	                    if (player.temporizador >= player.velocidadAnim) {
+	                        player.temporizador = 0.0f;
+	                        player.frameActual++;
+	                        if (player.frameActual >= player.totalFrames) {
+	                            player.frameActual = 0;
+	                        }
+	                        unsigned int offsetBytes = player.imagenGif.width * player.imagenGif.height * 4 * player.frameActual;
+	                        UpdateTexture(player.texturaGif, ((unsigned char*)player.imagenGif.data) + offsetBytes);
+	                    }
+	                } else {
+	                    if (player.frameActual != 0) {
+	                        player.frameActual = 0;
+	                        UpdateTexture(player.texturaGif, player.imagenGif.data);
+	                    }
+	                    player.temporizador = 0.0f;
+	                }
+	            }
+	
+	            if (tiempoEspera < tiempoAtaque) {
+	                tiempoEspera += deltaTime;
+	            }
+	
+	            if (inAtacar && !player.escondido && pisoActual == pisoActualN && distNahual <= player.ataque && tiempoEspera >= tiempoAtaque && player.agarrarMachete) {
+	                nahual.vida -= player.dano;
+	                tiempoEsperaN = 0.0f;
+	                tiempoEspera = 0.0f;
+	            }
+	
+	            if (nahual.vida <= 0.0f) {
+	                nahual.vivo = false;
+	            }
+	
+	            if (tiempoEsperaN < tiempoAtaqueN) {
+	                tiempoEsperaN += deltaTime;
+	            }
+	
+	            if (!player.escondido && !player.inmortal && pisoActual == pisoActualN && distNahual <= nahual.ataque && tiempoEsperaN >= tiempoAtaqueN) {
+	                player.vida -= nahual.dano;
+	                tiempoEsperaN = 0.0f;
+	            }
+	
+	            if (player.vida <= 0.0f) {
+	                player.vivo = false;
+	            }
+	
+	            Texture2D texturaActual = (seMueve && player.enElSuelo) ? player.texturaGif : player.texturaQuieto;
+	            float anchoTex = (float)texturaActual.width;
+	            float altoTex = (float)texturaActual.height;
+	
+	            Rectangle sourceRec = {
+	                0.0f,
+	                0.0f,
+	                player.mirandoDerecha ? anchoTex : -anchoTex,
+	                altoTex
+	            };
+	
+	            Rectangle destRec = {
+	                (float)((int)(player.posicion.x + 0.5f)),
+	                (float)((int)(player.posicion.y + 0.5f)),
+	                anchoTex * player.escala,
+	                altoTex * player.escala
+	            };
+	
+	            camera.offset = (Vector2){ anchoPantalla / 2.0f, altoPantalla / 2.0f };
+	            camera.target.x = player.posicion.x + (destRec.width / 2.0f);
+	            camera.target.y = player.posicion.y + (destRec.height / 2.0f);
+	
+	            float mitadPantallaX = (anchoPantalla / 2.0f) / camera.zoom;
+	            float mitadPantallaY = (altoPantalla / 2.0f) / camera.zoom;
+	
+	            float maxCamX = (anchoMapa > anchoPantalla) ? (anchoMapa - mitadPantallaX) : mitadPantallaX;
+	            float minCamY = mapaArriba + mitadPantallaY;
+	            float maxCamY = altoMapa - mitadPantallaY;
+	            if (minCamY > maxCamY) minCamY = maxCamY;
+	
+	            camera.target.x = Clamp(camera.target.x, mitadPantallaX, maxCamX);
+	            camera.target.y = Clamp(camera.target.y, minCamY, maxCamY);
+	
+	            BeginDrawing();
+	                ClearBackground(RAYWHITE);
+	
+	                BeginMode2D(camera);
+	                    DrawLine(0, (int)pisoRealY, (int)anchoMapa, (int)pisoRealY, LIGHTGRAY);
+	                    DrawRectangle(0, (int)piso2RealY, (int)anchoMapa, 20, DARKGRAY);
+	
+	                    if (escalera.activo) {
+	                        DrawRectangleRec(escalera.rect, escalera.color);
+	                        for (float yy = escalera.rect.y + 20.0f; yy < escalera.rect.y + escalera.rect.height; yy += 30.0f) {
+	                            DrawLine((int)escalera.rect.x, (int)yy, (int)(escalera.rect.x + escalera.rect.width), (int)yy, DARKGRAY);
+	                        }
+	                        if (cercaEscalera && !player.subiendo && player.enElSuelo) {
+	                            DrawText(modoTactil ? "ESCALERA" : "Q", (int)escalera.centroX - (modoTactil ? 50 : 8), (int)((pisoActual == 1 ? pisoRealY : piso2RealY) - 160), 30, RED);
+	                        }
+	                    }
+	
+	                    if (nahual.activo) {
+	                        DrawRectangleRec(nahual.rect, nahual.color);
+	
+	                        DrawRectangle((int)nahual.centroX - 40, (int)nahual.centroY - 70, 80, 16, LIGHTGRAY);
+	                        DrawRectangle((int)nahual.centroX - 40, (int)nahual.centroY - 70, (int)(80 * (nahual.vida / nahual.vidaTotal)), 16, RED);
+	                        DrawRectangleLines((int)nahual.centroX - 40, (int)nahual.centroY - 70, 80, 16, DARKGRAY);
+	
+	                        DrawCircleLines((int)nahual.centroX, (int)nahual.centroY, nahual.vision, Fade(RED, 0.4f));
+	                        DrawCircleLines((int)nahual.centroX, (int)nahual.centroY, nahual.ataque, Fade(RED, 0.4f));
+	
+	                        if (viendoJugador) {
+	                            DrawText("!", (int)nahual.centroX - 5, (int)nahual.rect.y - 35, 30, RED);
+	                        }
+	                    }
+	
+	                    for (int i = 0; i < NUM_ESCONDITES; i++) {
+	                        if (!escondites[i].activo) continue;
+	
+	                        DrawRectangleRec(escondites[i].rect, escondites[i].color);
+	
+	                        DrawCircleLines((int)escondites[i].centroX, (int)escondites[i].centroY, escondites[i].rango, Fade(RED, 0.4f));
+	
+	                        if (i == indiceEscondite) {
+	                            DrawText(modoTactil ? "ESCONDER" : "S", (int)escondites[i].centroX - (modoTactil ? 50 : 5), (int)escondites[i].rect.y - 35, 30, RED);
+	                        }
+	                    }
+	
+	                    if (!player.escondido) {
+	                        DrawTexturePro(texturaActual, sourceRec, destRec, (Vector2){0, 0}, 0.0f, WHITE);
+	                    }
+	
+	                    if (machete.activo && !(player.agarrarMachete && player.escondido)) {
+	                        DrawRectangleRec(machete.rect, machete.color);
+	
+	                        if (cercaMachete && pisoActual == 2 && !player.agarrarMachete) {
+	                            DrawText(modoTactil ? "MACHETE" : "E", (int)machete.centroX - (modoTactil ? 40 : 5), (int)machete.rect.y - 35, 30, RED);
+	                        }
+	                    }
+	                EndMode2D();
+	
+	                if (!modoTactil) {
+	                    DrawText("A/D o Flechas: Mover | Shift: Correr | R: Dash | W/Arriba: Saltar | S/Abajo: Esconderse | Q: Escalera | E: Machete | ESC: Cerrar", 15, 15, 20, DARKGRAY);
+	                }
+	
+	                DrawRectangle(15, 45, 250, 20, LIGHTGRAY);
+	                DrawRectangle(15, 45, (int)(250 * (stamina / staminamax)), 20, cansado ? RED : GREEN);
+	                DrawRectangleLines(15, 45, 250, 20, DARKGRAY);
+	
+	                DrawRectangle(15, 75, 250, 20, LIGHTGRAY);
+	                DrawRectangle(15, 75, (int)(250 * (tiempoCoolDash / cooldownDash)), 20, (tiempoCoolDash >= cooldownDash) ? BLUE : SKYBLUE);
+	                DrawRectangleLines(15, 75, 250, 20, DARKGRAY);
+	
+	                DrawRectangle(15, 105, 250, 20, LIGHTGRAY);
+	                DrawRectangle(15, 105, (int)(250 * (player.vida / player.vidaTotal)), 20, RED);
+	                DrawRectangleLines(15, 105, 250, 20, DARKGRAY);
+	
+	                if (modoTactil) {
+	                    for (int b = 0; b < NUM_BOTONES; b++) {
+	                        Color relleno = botones[b].abajo ? Fade(BLACK, 0.65f) : Fade(DARKGRAY, 0.40f);
+	                        DrawRectangleRounded(botones[b].rect, 0.3f, 8, relleno);
+	                        DrawRectangleRoundedLines(botones[b].rect, 0.3f, 8, Fade(BLACK, 0.7f));
+	
+	                        int tam = (int)(u * 0.30f);
+	                        if (tam < 10) tam = 10;
+	                        while (tam > 10 && MeasureText(botones[b].texto, tam) > (int)(u * 0.9f)) tam--;
+	
+	                        int anchoT = MeasureText(botones[b].texto, tam);
+	                        DrawText(botones[b].texto,
+	                                 (int)(botones[b].rect.x + (u - anchoT) / 2.0f),
+	                                 (int)(botones[b].rect.y + (u - tam) / 2.0f),
+	                                 tam, WHITE);
+	                    }
+	                }
+	
+	            EndDrawing();
+	        } else if (nahual.vivo) {
+	            nahual.rect = (Rectangle){ 2000.0f, sueloN1, 100.0f, 100.0f };
+	            nahual.subiendo = false;
+	            nahual.enElSuelo = true;
+	            pisoActualN = 1;
+	            numRandom = 0;
+	            tempoMov = 0.0f;
+	
+	            player.agarrarMachete = false;
+	            machete.rect.x = 2500.0f;
+	            machete.rect.y = piso2RealY - 20.0f;
+	
+	            player.vida = player.vidaTotal;
+	
+	            if (IsKeyPressed(KEY_R) || (modoTactil && toqueNuevo)) {
+	                player.vivo = true;
+	                player.escondido = false;
+	                player.inmortal = false;
+	                player.subiendo = false;
+	
+	                pisoActual = 1;
+	                sueloActual = sueloPiso1;
+	
+	                player.posicion.x = 50.0f;
+	                player.posicion.y = sueloPiso1;
+	                player.velocidadY = 0.0f;
+	                player.enElSuelo = true;
+	                stamina = staminamax;
+	                cansado = false;
+	                tiempoDash = 0.0f;
+	                tiempoCoolDash = cooldownDash;
+	            }
+	
+	            BeginDrawing();
+	                ClearBackground(WHITE);
+	
+	                const char* textoMuerte = "Moriste";
+	                int tamanoTexto = 50;
+	                int anchoTexto = MeasureText(textoMuerte, tamanoTexto);
+	
+	                DrawText(textoMuerte, (anchoPantalla - anchoTexto) / 2, (altoPantalla - tamanoTexto) / 2, tamanoTexto, RED);
+	
+	                const char* textoReinicio = modoTactil ? "Toca la pantalla para reintentar" : "Presiona R para reintentar";
+	                int anchoReinicio = MeasureText(textoReinicio, 20);
+	                DrawText(textoReinicio, (anchoPantalla - anchoReinicio) / 2, (altoPantalla / 2) + 40, 20, RED);
+	            EndDrawing();
+	        } else {
+	            BeginDrawing();
+	                ClearBackground(WHITE);
+	
+	                const char* textoGanaste = "Ganaste";
+	                int tamanoTextoG = 50;
+	                int anchoTextoG = MeasureText(textoGanaste, tamanoTextoG);
+	
+	                DrawText(textoGanaste, (anchoPantalla - anchoTextoG) / 2, (altoPantalla - tamanoTextoG) / 2, tamanoTextoG, GREEN);
+	
+	                if (!modoTactil) {
+	                    const char* textoCerrar = "Presiona Esc para cerrar";
+	                    int anchoCerrar = MeasureText(textoCerrar, 20);
+	                    DrawText(textoCerrar, (anchoPantalla - anchoCerrar) / 2, (altoPantalla / 2) + 40, 20, GREEN);
+	                }
+	            EndDrawing();
+	        }
+    	}
     }
 
     UnloadTexture(player.texturaQuieto);
